@@ -119,12 +119,22 @@ export default observer(function MapPanel() {
     const hubInstitution = context.hubInstitutions.find(institution => institution.latitude !== null);
     const hubPoint = hubInstitution ? projection([hubInstitution.longitude!, hubInstitution.latitude!]) : null;
     const screen = (longitude: number, latitude: number) => transform.apply(projection([longitude, latitude])!);
+    // Links are projected with the zoom folded in, so d3 resamples their geodesics at screen resolution: resampled at
+    // zoom 1 and scaled up, the segments show as corners. Clipped to the view (by the widest line), so the off-screen
+    // part of a long line costs no points; d3 also splits lines at the 180° meridian.
+    const linkPath = useMemo(() => {
+        const [translateX, translateY] = projection.translate();
+        return d3.geoPath(d3.geoMercator()
+            .scale(projection.scale() * transform.k)
+            .translate([translateX * transform.k + transform.x, translateY * transform.k + transform.y])
+            .clipExtent([[-MAX_EDGE_WIDTH, -MAX_EDGE_WIDTH], [width + MAX_EDGE_WIDTH, height + MAX_EDGE_WIDTH]]));
+    }, [projection, transform, width, height]);
 
     const selectedCount = selected ? countRows(selected.counts, context.filter) : 0;
     const arcWidth = d3.scaleSqrt().domain([0, context.maxCountAllYears]).range([1, MAX_ARC_WIDTH]);
     const recordSelected = context.selectedRecord !== null;
     const arcPath = !recordSelected && selected && hubInstitution && selected.longitude !== null && !context.hubIds.has(selected.id)
-        ? path({ type: "LineString", coordinates: [[hubInstitution.longitude!, hubInstitution.latitude!], [selected.longitude, selected.latitude!]] })
+        ? linkPath({ type: "LineString", coordinates: [[hubInstitution.longitude!, hubInstitution.latitude!], [selected.longitude, selected.latitude!]] })
         : null;
 
     // Lines from the selected institution, width by people. The hub's institutions (TACC, UT Austin) share one point,
@@ -164,15 +174,17 @@ export default observer(function MapPanel() {
                               vectorEffect="non-scaling-stroke" pointerEvents="none" />
                         <path d={path(borders) ?? undefined} fill="none" stroke={tokens.border} strokeWidth={1.5}
                               vectorEffect="non-scaling-stroke" pointerEvents="none" />
+                    </g>
+                    <g>
                         {selected && [...edgeTotals.entries()].map(([key, edge]) => (
-                            <path key={key} fill="none" stroke={tokens.text} strokeOpacity={recordSelected ? 0.7 : 0.3}
-                                  strokeLinecap="round" strokeWidth={edgeWidth(edge.people)} vectorEffect="non-scaling-stroke"
+                            <path key={key} fill="none" stroke={tokens.text} strokeOpacity={recordSelected ? 0.7 : 0.15}
+                                  strokeLinecap="round" strokeWidth={edgeWidth(edge.people)}
                                   pointerEvents="none"
-                                  d={path({ type: "LineString", coordinates: [[selected.longitude!, selected.latitude!], [edge.longitude, edge.latitude]] }) ?? undefined} />
+                                  d={linkPath({ type: "LineString", coordinates: [[selected.longitude!, selected.latitude!], [edge.longitude, edge.latitude]] }) ?? undefined} />
                         ))}
                         {arcPath && (
-                            <path d={arcPath} fill="none" stroke={accent} strokeOpacity={0.85} strokeLinecap="round"
-                                  strokeWidth={arcWidth(selectedCount)} vectorEffect="non-scaling-stroke" pointerEvents="none" />
+                            <path d={arcPath} fill="none" stroke={accent} strokeLinecap="round"
+                                  strokeWidth={arcWidth(selectedCount)} pointerEvents="none" />
                         )}
                     </g>
                     <g>
