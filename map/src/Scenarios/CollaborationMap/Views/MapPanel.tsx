@@ -4,12 +4,14 @@ import * as d3 from "d3";
 import { feature, mesh } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
 import worldTopology from "world-atlas/countries-110m.json";
+import usTopology from "us-atlas/states-10m.json";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
 import { useTheme } from "@mui/material/styles";
 import { Panel } from "@core/Panels/Panel";
 import { useScenario } from "@core/ScenarioManager/ScenarioManager";
+import type { DisplayMode } from "@core/Theme/DesignTokens";
 import type { CollaborationMapGlobalContext } from "../CollaborationMapGlobalContext";
 import { countRows } from "../MapData";
 import InstitutionTooltip from "./InstitutionTooltip";
@@ -25,10 +27,20 @@ const HUB_RADIUS = 9;
 const MAX_ARC_WIDTH = 6;
 const MIN_EDGE_WIDTH = 0.5;
 const MAX_EDGE_WIDTH = 6;
+// The map's own colors, not the WebUVisBox accent: the chrome stays hue-free, the map may carry a hue. Each ocean is
+// a faint blue gray close in value to the mode's canvas.
+const OCEAN_FILL: Record<DisplayMode, string> = { bright: "#E3E8ED", dark: "#1F252C", neutral: "#2C3238" };
+// State lines: the country border's color, thinner and dashed (as Google Maps draws them), so the two levels differ by
+// pattern, which survives sub-pixel widths rounding to the same line on low-density screens.
+const STATE_BORDER_WIDTH = 1;
+const STATE_BORDER_DASH = "3 2";
 
 const topology = worldTopology as unknown as Topology<{ countries: GeometryCollection }>;
 const land = feature(topology, topology.objects.countries);
 const borders = mesh(topology, topology.objects.countries, (left, right) => left !== right);
+const statesTopology = usTopology as unknown as Topology<{ states: GeometryCollection }>;
+// Only lines between two states: the 1:10m coastlines would not match the 1:110m land.
+const stateBorders = mesh(statesTopology, statesTopology.objects.states, (left, right) => left !== right);
 
 function starPath(radius: number): string {
     const points = d3.range(10).map(index => {
@@ -140,14 +152,17 @@ export default observer(function MapPanel() {
     return (
         <Panel panelName="Map" scene>
             <Box ref={setContainer} sx={{ position: "relative", width: 1, flex: 1, minHeight: 0, overflow: "hidden",
-                                          bgcolor: tokens.canvas }}>
+                                          bgcolor: OCEAN_FILL[tokens.mode] }}>
                 <svg ref={setSvgElement} width={width} height={height} role="img"
                      aria-label="Institutions collaborating with TACC on a Mercator world map"
                      style={{ display: "block", cursor: "grab", touchAction: "none" }}
                      onClick={event => { if (event.target === event.currentTarget || (event.target as SVGElement).dataset.land) context.selectInstitution(null); }}>
                     <g transform={transform.toString()}>
                         <path data-land="1" d={path(land) ?? undefined} fill={tokens.surface} />
-                        <path d={path(borders) ?? undefined} fill="none" stroke={tokens.border} strokeWidth={0.75}
+                        <path d={path(stateBorders) ?? undefined} fill="none" stroke={tokens.border}
+                              strokeWidth={STATE_BORDER_WIDTH} strokeDasharray={STATE_BORDER_DASH}
+                              vectorEffect="non-scaling-stroke" pointerEvents="none" />
+                        <path d={path(borders) ?? undefined} fill="none" stroke={tokens.border} strokeWidth={1.5}
                               vectorEffect="non-scaling-stroke" pointerEvents="none" />
                         {selected && [...edgeTotals.entries()].map(([key, edge]) => (
                             <path key={key} fill="none" stroke={tokens.text} strokeOpacity={recordSelected ? 0.7 : 0.3}

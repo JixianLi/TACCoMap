@@ -278,5 +278,8 @@ correction cannot be recalled.
   - **Geographic coordinates: © GeoNames, CC BY 4.0, via ROR.** This attribution is required.
   - NSF Award Search, NIH RePORTER, USAspending.gov, Grants.gov: US federal government data.
   - ACCESS allocations (allocations.access-ci.org): no reuse terms stated.
+- **Base map** (bundled into the published map, not part of the data): country borders from Natural Earth 1:110m
+  (public domain) via `world-atlas`; US state borders from the US Census Bureau's 2017 cartographic boundary files
+  (public domain) via `us-atlas`. Both packages are ISC-licensed.
 - This is not an official product of TACC or The University of Texas at Austin, and no endorsement by them or by any
   data provider is implied.
