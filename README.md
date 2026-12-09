@@ -269,9 +269,10 @@ correction cannot be recalled.
 
 ## License
 
-- **Code** (`harvest/`, `scripts/`, and the `.html`/`.js`/`.css` files in `web/`): MIT, see `LICENSE`. Copyright The
-  University of Texas at Austin. `LICENSE` does not cover the JSON data files (`data/`, `web/data/`).
-- **Data** (`web/data/`, `data/`): this project claims no copyright in the data and grants no license for it. The
+- **Code** (`harvest/`, `scripts/`, `map/`, and the `.html`/`.js`/`.css` files in `web/`): MIT, see `LICENSE`. Copyright The
+  University of Texas at Austin. `LICENSE` does not cover the JSON data files (`data/`, `web/data/`,
+  `map/public/data/`) or the WebUVisBox submodule (`map/vendor/webuvisbox`), which carries its own license.
+- **Data** (`web/data/`, `data/`, `map/public/data/`): this project claims no copyright in the data and grants no license for it. The
   data comes from the sources listed above, and each source's own terms apply. When you reuse it, credit the sources:
   - OpenAlex (CC0), ROR (CC0), DataCite metadata (CC0), ORCID public data (CC0): attribution is not required but
     requested by the providers.
